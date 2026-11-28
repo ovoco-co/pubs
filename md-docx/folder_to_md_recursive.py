@@ -63,13 +63,14 @@ def flatten_extracted_media(
     file_prefix: str,
 ) -> None:
     """
-    Move all extracted media into `images_root/` (no subfolders) and rewrite
-    the markdown image URLs to point to the new locations.
+    Move all extracted media into `images_root/<file_prefix>/` (one folder per
+    file, no deeper subfolders) and rewrite the markdown image URLs to point to
+    the new locations.
     """
     if not extract_dir.exists():
         return
 
-    images_root.mkdir(parents=True, exist_ok=True)
+    file_images_dir = images_root / file_prefix
 
     mapping: dict[str, str] = {}
     any_files = False
@@ -78,15 +79,16 @@ def flatten_extracted_media(
         if not src_file.is_file():
             continue
         any_files = True
+        file_images_dir.mkdir(parents=True, exist_ok=True)
         rel = src_file.relative_to(extract_dir)
-        dest_name = link_safe(file_prefix + "__" + "__".join(rel.parts))
-        dest_path = images_root / dest_name
+        dest_name = link_safe("__".join(rel.parts))
+        dest_path = file_images_dir / dest_name
 
         if dest_path.exists():
             # Avoid overwriting.
             i = 1
             while True:
-                alt = images_root / f"{dest_name}__dup{i}"
+                alt = file_images_dir / f"{dest_name}__dup{i}"
                 if not alt.exists():
                     dest_path = alt
                     break
@@ -96,7 +98,7 @@ def flatten_extracted_media(
 
         old_posix = f"{extract_base_rel}/{rel.as_posix()}"
         old_win = f"{extract_base_rel}\\{'\\'.join(rel.parts)}"
-        new_rel_url = f"images/{dest_path.name}"
+        new_rel_url = f"images/{file_prefix}/{dest_path.name}"
         mapping[old_posix] = new_rel_url
         mapping[old_win] = new_rel_url
 
@@ -134,6 +136,9 @@ def pdf_to_markdown(
                 "Install with: python -m pip install pymupdf"
             ) from e
 
+    file_images_dir = images_root / file_prefix
+    file_images_dir.mkdir(parents=True, exist_ok=True)
+
     with output_path.open("w", encoding="utf-8") as out:
         out.write(f"# {pdf_path.stem}\n\n")
         out.write(f"*Source file: {pdf_path.name}*\n\n")
@@ -155,11 +160,10 @@ def pdf_to_markdown(
             # the PDF contains no extractable embedded bitmap images.
             try:
                 page_png_name = f"page_{page_num}.png"
-                flat_png_name = f"{file_prefix}__page_{page_num}.png"
-                page_png_path = images_root / flat_png_name
+                page_png_path = file_images_dir / page_png_name
                 pix = page.get_pixmap(dpi=200)
                 pix.save(str(page_png_path))
-                rel_path = Path("images") / flat_png_name
+                rel_path = Path("images") / file_prefix / page_png_name
                 out.write(f"![Page {page_num}]({rel_path.as_posix()})\n\n")
             except Exception as e:
                 print(
@@ -181,15 +185,13 @@ def pdf_to_markdown(
                 image_bytes = base_image["image"]
                 image_ext = base_image.get("ext") or "png"
 
-                image_name = (
-                    f"{file_prefix}__page_{page_num}_img_{img_index}.{image_ext}"
-                )
-                image_path = images_root / image_name
+                image_name = f"page_{page_num}_img_{img_index}.{image_ext}"
+                image_path = file_images_dir / image_name
 
                 with image_path.open("wb") as f:
                     f.write(image_bytes)
 
-                rel_path = Path("images") / image_name
+                rel_path = Path("images") / file_prefix / image_name
                 out.write(f"![Image]({rel_path.as_posix()})\n\n")
 
         if total_images == 0:
