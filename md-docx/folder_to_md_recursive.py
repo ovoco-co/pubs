@@ -199,12 +199,15 @@ def pdf_to_markdown(
 
 
 def main() -> None:
-    if len(sys.argv) != 3:
-        print("Usage: python folder_to_md_recursive.py <input_folder> <output_folder>")
+    args = [a for a in sys.argv[1:] if a != "--force"]
+    # Without --force, a file whose Markdown is newer than it is skipped.
+    force = "--force" in sys.argv[1:]
+    if len(args) != 2:
+        print("Usage: python folder_to_md_recursive.py <input_folder> <output_folder> [--force]")
         sys.exit(1)
 
-    input_folder = Path(sys.argv[1]).resolve()
-    output_folder = Path(sys.argv[2]).resolve()
+    input_folder = Path(args[0]).resolve()
+    output_folder = Path(args[1]).resolve()
 
     if not input_folder.is_dir():
         print(f"Input folder does not exist: {input_folder}")
@@ -242,6 +245,20 @@ def main() -> None:
         output_file = output_folder / f"{file_prefix}.md"
         # Image file names go into Markdown links, so they can't contain spaces.
         image_prefix = link_safe(file_prefix)
+
+        supported = ext in SUPPORTED_PANDOC_EXTENSIONS or ext == SUPPORTED_PDF_EXTENSION
+        if (
+            supported
+            and not force
+            and output_file.exists()
+            and output_file.stat().st_mtime >= file_path.stat().st_mtime
+        ):
+            print(f"Already converted, skipping: {file_path.name}")
+            continue
+        if supported:
+            # Start the file's images afresh, so a reconversion leaves no stale
+            # or __dup copies behind.
+            shutil.rmtree(images_root / image_prefix, ignore_errors=True)
 
         try:
             if ext in SUPPORTED_PANDOC_EXTENSIONS:
