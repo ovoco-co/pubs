@@ -9,7 +9,8 @@ which item; the script finds each citation in the document and footnotes and rep
 tracked under --author, with a ZOTERO_ITEM field whose instruction carries the item's URI and
 CSL data, so Zotero > Refresh works at once:
 
-  "cites"       {"FCC 2017-2018": KEY, ...}  parenthetical citations. A group "(A 2018; B 2019)"
+  "cites"       {"FCC 2017-2018": KEY, ...}  parenthetical citations (a list of KEYs for
+                "Roman et al., 2018, 2019"). A group "(A 2018; B 2019)"
                 or "(A 2018, B 2019)" becomes one field; a part may carry a prefix
                 ("downloaded from FCC 2020"). A group with any unknown part is left alone.
   "narrative"   {"Cordova et al.|2021": KEY}  "Cordova et al. (2021)": the "(2021)" becomes a
@@ -27,6 +28,8 @@ CSL data, so Zotero > Refresh works at once:
                 inserted in their place ("keep" spares paragraphs starting with a prefix).
                 append: a heading and the field are inserted after the paragraph starting
                 with "after". "uncited" keeps listed items that the text never cites.
+                delete: the typed References-style entries are deleted and the document's
+                existing ZOTERO_BIBL field is left to list everything.
   "prefs_from"  a Zotero document whose ZOTERO_PREF_* properties (style, field type) to copy.
   "person_from" a document whose people.xml entry for --author to copy (account identity).
 
@@ -312,7 +315,7 @@ class Linker:
                 continue
             parts = self.parse_group(m.group(1)) if self.part_re else None
             if not parts:
-                before = text[max(0, m.start() - 40):m.start()]
+                before = text[max(0, m.start() - 60):m.start()]   # same window as the narrative pass
                 nk = self.narrative_key(before, m.group(1))
                 if not nk:
                     self.log.append(f"  left as typed  ({m.group(1)})   ...{before[-30:]}")
@@ -320,8 +323,11 @@ class Linker:
             items, shown = [], []
             for prefix, key in parts:
                 name, year = key.rsplit(" ", 1)
-                items.append(self.item(self.m["cites"][key], prefix=prefix.strip() or None))
-                shown.append(f"{prefix}{name}, {year}")
+                target = self.m["cites"][key]
+                # a key may name several items: "Roman et al., 2018, 2019" -> two works
+                for j, k in enumerate(target if isinstance(target, list) else [target]):
+                    items.append(self.item(k, prefix=(prefix.strip() or None) if j == 0 else None))
+                shown.append(f"{prefix}{name.rstrip(',')}, {year}")   # keys written "Name, 2020" keep their comma
             if self.replace_span(p, m.start(), m.end(), items, "(" + "; ".join(shown) + ")"):
                 start = 0
         # narrative: Name (year)
@@ -437,7 +443,7 @@ def do_bibliography(body, spec, linker, bib, tr, log):
     entries = sorted((bib[k] for k in keys), key=lambda s: s.lower())
     uncited = [[f"http://zotero.org/{linker.lib}/items/{k}"] for k in spec.get("uncited", []) if k not in linker.cited]
     instr = " ADDIN ZOTERO_BIBL " + json.dumps({"uncited": uncited, "omitted": [], "custom": []}) + " CSL_BIBLIOGRAPHY "
-    if spec["mode"] == "replace":
+    if spec["mode"] in ("replace", "delete"):
         refs = [p for p in body.iter(w("p")) if (p.find(f"{w('pPr')}/{w('pStyle')}") is not None and
                 p.find(f"{w('pPr')}/{w('pStyle')}").get(w("val")) == "References")]
         refs = [p for p in refs if ptext(p).strip() and
@@ -445,6 +451,10 @@ def do_bibliography(body, spec, linker, bib, tr, log):
         template = refs[0].find(w("pPr"))
         for p in refs:
             delete_paragraph(p, tr)
+        if spec["mode"] == "delete":
+            # the document already has a Zotero list, which picks up the new citations on Refresh
+            log.append(f"  bibliography: {len(refs)} typed entries deleted; existing Zotero list kept")
+            return
         anchor = refs[-1]
         new = bib_paragraphs(instr, entries, template, tr)
     else:
@@ -495,7 +505,10 @@ def main():
     path = Path(a.docx)
     m = json.load(open(a.map, encoding="utf-8"))
     lib = m["library"]
-    keys = set(m.get("cites", {}).values()) | set(m.get("narrative", {}).values()) | {r["key"] for r in m.get("replace", [])} \
+    cite_keys = set()
+    for v in m.get("cites", {}).values():
+        cite_keys |= set(v) if isinstance(v, list) else {v}
+    keys = cite_keys | set(m.get("narrative", {}).values()) | {r["key"] for r in m.get("replace", [])} \
         | set(m.get("footnotes", {}).values()) | set(m.get("bibliography", {}).get("uncited", []))
     csl, bib = fetch_items(lib, keys)
 
