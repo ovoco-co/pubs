@@ -95,9 +95,10 @@ def fix(rule: str, m: str, before: str, after: str):
     if rule == "HM.USNoun":
         return "the United States" if m == "the U.S." else None
     if rule == "HM.SectionRefs":
-        return "Sec. " if re.match(r"\d+\.\d", after) else None
+        return "Section " if re.match(r"\d", after) else None   # always capitalized, one space
     if rule == "HM.LatinAbbreviations":
-        return "that is" if before.endswith(", ") and after.startswith(",") else None
+        new = {"i.e.": "that is", "e.g.": "for example"}.get(m.lower())
+        return new if new and before.endswith(", ") and after.startswith(",") else None
     if rule == "HM.Wordiness":
         low = m.lower()
         if low == "the majority of":

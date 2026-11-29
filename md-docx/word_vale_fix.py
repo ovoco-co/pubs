@@ -5,7 +5,8 @@ Usage:
 
 Opens each .docx in Word (Word must be installed), turns on Track Changes, and makes the
 same fixes as vale_fix.py, plus removing parentheses around a percentage that is part of
-the sentence ("approximately (66%) were" -> "approximately 66 % were"). Every edit shows as
+the sentence ("approximately (66%) were" -> "approximately 66 % were", "(60) percent" ->
+"60 %"). Every edit shows as
 a tracked change by --author. Existing tracked changes and comments are left as they are.
 
 Checked: body paragraphs and footnotes, using the text as it reads with all tracked changes
@@ -32,11 +33,13 @@ WD_REMOVED_TYPES = {2, 14, 21}
 WD_STORIES = (1, 2, 3)  # main text, footnotes, endnotes
 SKIP_STYLE = re.compile(r"caption|toc|table of|quote|bibliograph", re.IGNORECASE)
 PCT_PAREN = re.compile(r"\(\s*([\d.,]+\s?%)\s*\)")
+PAREN_PERCENT_WORD = re.compile(r"\(\s*([\d.,]+)\s*\)\s*percent\b")  # "(60) percent" -> "60 %"
 PAREN_BAD_BEFORE = re.compile(
     r"(?:\b(?:of|approximately|about|nearly|roughly|almost|and|with|than|to|was|were|is|are|by|only|just)"
     r"|[;,:]|[.!?]|^)\s*$",
     re.IGNORECASE,
 )
+LINE_BREAKS = re.compile(r"[\r\n\x0b\x0c\x85  ]")
 CONTEXT = 20
 
 
@@ -95,7 +98,9 @@ def vale_alerts(paras, config):
     """Run Vale on the final text, one paragraph per Markdown paragraph."""
     with tempfile.TemporaryDirectory() as tmp:
         md = Path(tmp) / "doc.md"
-        md.write_text("\n\n".join(p.final for p in paras) + "\n", encoding="utf-8")
+        # Equations and manual line breaks put line-break characters inside a paragraph; blank
+        # them (same length) so each paragraph stays on one line and Vale's spans still line up.
+        md.write_text("\n\n".join(LINE_BREAKS.sub(" ", p.final) for p in paras) + "\n", encoding="utf-8")
         result = subprocess.run([find_vale(), "--config", config, "--output", "JSON", str(md)],
                                 capture_output=True, text=True, encoding="utf-8")
         try:
@@ -116,9 +121,13 @@ def plan_edits(item, alerts):
     for m in PCT_PAREN.finditer(text):
         if PAREN_BAD_BEFORE.search(text[:m.start()]):
             edits.append((m.start(), m.end(), m.group(0), re.sub(r"\s*%$", " %", m.group(1)), "Parentheses"))
+    for m in PAREN_PERCENT_WORD.finditer(text):
+        edits.append((m.start(), m.end(), m.group(0), f"{m.group(1)} %", "Parentheses"))
     if not REF_LINE.search(text):
         for a in sorted(alerts, key=lambda a: -a["Span"][0]):
             s, e = a["Span"][0] - 1, a["Span"][1]
+            if LINE_BREAKS.sub(" ", text[s:e]) != a["Match"]:
+                continue  # alert does not line up with this paragraph; never guess
             new = fix(a["Check"], text[s:e], text[:s], text[e:])
             if new is None:
                 continue
@@ -210,7 +219,7 @@ def process(path, author, config, dry_run, log):
     finally:
         word.UserName, word.UserInitials = old_name, old_initials
         word.Options.UseLocalUserInfo = old_local
-        word.Quit()
+        word.Quit(0)  # wdDoNotSaveChanges: after an error, never leave Word waiting on a save prompt
 
 
 def write_log(log_path, log, dry_run):
