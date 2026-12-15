@@ -9,3 +9,9 @@ python-docx
 pywin32
 playwright
 requests
+
+# Packages used by the scripts in charts/
+openpyxl
+pillow
+python-pptx
+numpy

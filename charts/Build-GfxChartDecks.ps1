@@ -6,6 +6,7 @@
     proportions, adds the source number, saves <gfx>a-NWIRP.pptx and a 300 dpi PNG.
 
     Layouts: single, side (two across), stack (two down), grid (grid = [columns, rows]).
+    Kinds: bar, hist, line, area, pie (point_colors per slice, labels on leader lines, no legend).
 
     Mirrors StyleCharts_Excel.bas / StyleCharts_PowerPoint.bas, driven over COM so no VBA
     project access is needed, and adds the scatter and area arms those modules lack.
@@ -162,7 +163,8 @@ function Style-Chart($c, $e, [int]$index) {
     }
 
     $horizontal = $c.ChartType -in @(57, 58, 59)     # xlBarClustered / Stacked / Stacked100
-    foreach ($t in 1, 2) {
+    $axisTypes = @(1, 2); if ($e.kind -eq 'pie') { $axisTypes = @() }     # a pie has none (Axes() returns a dead object)
+    foreach ($t in $axisTypes) {
         try { $ax = $c.Axes($t) } catch { continue }
         $ax.MajorTickMark = -4142; $ax.MinorTickMark = -4142
         Set-Font $ax.TickLabels.Font $AXIS
@@ -207,6 +209,7 @@ function Style-Chart($c, $e, [int]$index) {
         $hex = $null
         if ($e.colors -and $e.colors.PSObject.Properties[$name]) { $hex = $e.colors.$name }
         elseif ($e.chart_colors) { $hex = $e.chart_colors[$index] }
+        elseif ($e.kind -eq 'pie') { $hex = $e.point_colors[0] }     # slices take point_colors below
         if (-not $hex) { Write-Warning "  no colour for series '$name' in $($e.gfx)"; continue }
         $col = RGB $hex
 
@@ -232,6 +235,25 @@ function Style-Chart($c, $e, [int]$index) {
                 if ($e.markers) { $mk = $s.MarkerStyle }
                 Add-LegendItem $name $hex 'line' $s.Format.Line.DashStyle $s.Format.Line.Weight $mk
             }
+        } elseif ($e.kind -eq 'pie') {
+            # guide, Pie Charts: palette fill per slice, white 2 pt between slices, no legend; each label
+            # gives category and percentage, outside the pie on a light leader line
+            for ($p = 1; $p -le $s.Points().Count; $p++) {
+                $pnt = $s.Points($p)
+                $pnt.Format.Fill.Solid(); $pnt.Format.Fill.ForeColor.RGB = (RGB $e.point_colors[$p - 1])
+                $pnt.Format.Line.Visible = -1; $pnt.Format.Line.ForeColor.RGB = $WHITE; $pnt.Format.Line.Weight = 2
+            }
+            $s.HasDataLabels = $true
+            $dl = $s.DataLabels()
+            $dl.ShowValue = $false; $dl.ShowSeriesName = $false
+            $dl.ShowCategoryName = $true; $dl.ShowPercentage = $true
+            $dl.Separator = "`n"
+            $dl.NumberFormat = '0 %'                     # SI: a space before the percent sign
+            $dl.Position = 2                               # xlLabelPositionOutsideEnd
+            Set-Font $dl.Font $INK
+            $s.HasLeaderLines = $true
+            $s.LeaderLines.Format.Line.ForeColor.RGB = $BASE; $s.LeaderLines.Format.Line.Weight = 0.5
+            $wantLegend = $false
         } elseif ($e.kind -eq 'area') {
             $s.Format.Fill.Visible = -1; $s.Format.Fill.Solid(); $s.Format.Fill.ForeColor.RGB = $col
             $s.Format.Line.Visible = -1; $s.Format.Line.ForeColor.RGB = $WHITE; $s.Format.Line.Weight = 0.5
@@ -249,8 +271,8 @@ function Style-Chart($c, $e, [int]$index) {
             }
             if ($e.point_colors) {
                 for ($p = 1; $p -le $s.Points().Count; $p++) {
-                    $pt = $s.Points($p)
-                    $pt.Format.Fill.Solid(); $pt.Format.Fill.ForeColor.RGB = (RGB $e.point_colors[$p - 1])
+                    $pnt = $s.Points($p)
+                    $pnt.Format.Fill.Solid(); $pnt.Format.Fill.ForeColor.RGB = (RGB $e.point_colors[$p - 1])
                 }
             }
             if ($s.HasErrorBars) {
