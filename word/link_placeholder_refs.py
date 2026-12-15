@@ -431,13 +431,17 @@ def main():
     for c in plan.get('typed_captions', []):
         d.typed_caption(c['match'], c['prefix'], c['model'])
     for r in plan.get('refs', []):
-        p = d.find(r['match'])
-        at = None
-        if 'after' in r:          # the text to replace starts right after this, e.g. one letter of a word
-            at = text(p).find(r['after']) + len(r['after'])
-            if not text(p).startswith(r['find'], at):
-                raise SystemExit(f'{r["find"]!r} does not follow {r["after"]!r}')
-        d.replace(p, r['find'], r['insert'], at=at)
+        try:                      # one entry that cannot be placed is reported; the others still go in
+            p = d.find(r['match'])
+            at = None
+            if 'after' in r:      # the text to replace starts right after this, e.g. one letter of a word
+                at = text(p).find(r['after']) + len(r['after'])
+                if not text(p).startswith(r['find'], at):
+                    raise SystemExit(f'{r["find"]!r} does not follow {r["after"]!r}: '
+                                     f'{text(p)[at - 5:at + 10]!r}')
+            d.replace(p, r['find'], r['insert'], at=at)
+        except SystemExit as e:
+            d.log.append(f'SKIP    {r["match"]!r}: {e}')
     if plan.get('link_typed'):
         d.link_typed()
     for s in plan.get('styles', []):
