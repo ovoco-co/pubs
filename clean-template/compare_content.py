@@ -128,8 +128,13 @@ def facts(path, skip_field_results=False, skip_field_marks=False, drop_toc=False
     # result), but what each author inserted and deleted must not change.
     # A text character counts 1, any other content (tab, break, field mark,
     # image) counts 1, a paragraph-mark revision counts 1.
+    # A revision marker inside a tracked formatting change (rPrChange and the like) belongs to
+    # that change's record of the OLD properties, not to the text; step 01 removes those
+    # records by design, and the live marker on the paragraph mark stays and is counted.
     for kind in ('ins', 'del', 'moveFrom', 'moveTo'):
         for el in root.iter(W + kind):
+            if any(etree.QName(a).localname.endswith('PrChange') for a in el.iterancestors()):
+                continue
             if etree.QName(el.getparent()).localname == 'rPr':
                 f[f'{kind} by {el.get(W + "author")} (characters)'] += 1
                 continue
