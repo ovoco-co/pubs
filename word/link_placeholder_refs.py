@@ -14,6 +14,10 @@ which caption it means is a reader's judgement, written down in plan.json:
    "styles": [{"match": text, "nth": 1, "style": "BodyText"}],
    "link_typed": true}
 
+A "refs" entry also corrects plain text: {"text": ...} items, or none for a deletion. "after" places
+"find" right after that text, for a fix that has to stay inside one revision (another author's pending
+insertion can hold half of a word).
+
 "link_typed" then turns every typed mention of a caption in this chapter ("Table 6–1") that is not yet a
 field into a tracked REF; Set-TableCrossReferences does the untracked ones but skips a mention inside a
 tracked change. Run accept_mention_revisions.py first if a Vale pass split the mentions' dashes.
@@ -264,7 +268,8 @@ class Doc:
         rpr = runs[0].find(w('rPr'))
         d = self.delete_runs(runs)
         ins = self.rev('ins')
-        d.addnext(ins)
+        if items:                 # no items: a plain deletion
+            d.addnext(ins)
         shown = []
         for item in items:
             if 'text' in item:
@@ -426,7 +431,13 @@ def main():
     for c in plan.get('typed_captions', []):
         d.typed_caption(c['match'], c['prefix'], c['model'])
     for r in plan.get('refs', []):
-        d.replace(d.find(r['match']), r['find'], r['insert'])
+        p = d.find(r['match'])
+        at = None
+        if 'after' in r:          # the text to replace starts right after this, e.g. one letter of a word
+            at = text(p).find(r['after']) + len(r['after'])
+            if not text(p).startswith(r['find'], at):
+                raise SystemExit(f'{r["find"]!r} does not follow {r["after"]!r}')
+        d.replace(p, r['find'], r['insert'], at=at)
     if plan.get('link_typed'):
         d.link_typed()
     for s in plan.get('styles', []):
