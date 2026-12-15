@@ -19,6 +19,9 @@
 
   "table_style": "HM-Data",
 
+  "skip_table_steps": false,
+  "_skip_table_steps": "true skips steps 04-08 (table text, table style, table notes, group rows, decimal tabs), leaving every table as the move left it, for a run whose tables are picked and styled by hand afterwards.",
+
   "group_row_fill": "CCD3E4",
   "_group_row_fill": "Fill for full-width group-label rows inside tables. CCD3E4 is the theme's light blue, one step darker than HM-Data's E6E9F2 banding. Use 'auto' for bold only, no fill.",
 

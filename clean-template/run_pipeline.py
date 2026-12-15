@@ -203,35 +203,40 @@ def main():
     run([PY, 'move_into_template.py', str(prev), str(template), str(d)], log, wait)
     check(orig, d, '03', keep_toc=kt)
 
-    # 04 table text
-    prev, d = d, step(4, 'table-text')
-    copy_step(prev, d)
-    run([PY, 'set_table_text.py', str(d)], log)
-    check(orig, d, '04', keep_toc=kt)
+    # 04-08 table steps; skip_table_steps leaves every table as the move left it, for a run where
+    # the tables are to be chosen and styled by hand afterwards
+    if s.get('skip_table_steps'):
+        print('04-08 table steps skipped (skip_table_steps)')
+    else:
+        # 04 table text
+        prev, d = d, step(4, 'table-text')
+        copy_step(prev, d)
+        run([PY, 'set_table_text.py', str(d)], log)
+        check(orig, d, '04', keep_toc=kt)
 
-    # 05 table style
-    prev, d = d, step(5, 'table-style')
-    copy_step(prev, d)
-    run([PY, 'apply_table_style.py', str(d), '--style', s['table_style']], log)
-    check(orig, d, '05', keep_toc=kt)
+        # 05 table style
+        prev, d = d, step(5, 'table-style')
+        copy_step(prev, d)
+        run([PY, 'apply_table_style.py', str(d), '--style', s['table_style']], log)
+        check(orig, d, '05', keep_toc=kt)
 
-    # 06 table notes (reshapes the note rows, so the shape test is skipped here)
-    prev, d = d, step(6, 'table-notes')
-    copy_step(prev, d)
-    run(ps('Merge-TableFootnotes.ps1', '-Folder', str(d), '-Force', '-NoBackup'), log)
-    check(orig, d, '06', keep_toc=kt, allow_table_shape=True)
+        # 06 table notes (reshapes the note rows, so the shape test is skipped here)
+        prev, d = d, step(6, 'table-notes')
+        copy_step(prev, d)
+        run(ps('Merge-TableFootnotes.ps1', '-Folder', str(d), '-Force', '-NoBackup'), log)
+        check(orig, d, '06', keep_toc=kt, allow_table_shape=True)
 
-    # 07 group rows
-    prev, d = d, step(7, 'group-rows')
-    copy_step(prev, d)
-    run(ps('Set-TableBannerRows.ps1', '-Folder', str(d), '-Fill', s['group_row_fill'], '-Force', '-NoBackup'), log)
-    check(orig, d, '07', keep_toc=kt, allow_table_shape=True)
+        # 07 group rows
+        prev, d = d, step(7, 'group-rows')
+        copy_step(prev, d)
+        run(ps('Set-TableBannerRows.ps1', '-Folder', str(d), '-Fill', s['group_row_fill'], '-Force', '-NoBackup'), log)
+        check(orig, d, '07', keep_toc=kt, allow_table_shape=True)
 
-    # 08 decimal tabs
-    prev, d = d, step(8, 'decimal-tabs')
-    copy_step(prev, d)
-    run(ps('Set-TableDecimalTabs.ps1', '-Folder', str(d), '-Force', '-NoBackup'), log)
-    check(orig, d, '08', keep_toc=kt, allow_table_shape=True)
+        # 08 decimal tabs
+        prev, d = d, step(8, 'decimal-tabs')
+        copy_step(prev, d)
+        run(ps('Set-TableDecimalTabs.ps1', '-Folder', str(d), '-Force', '-NoBackup'), log)
+        check(orig, d, '08', keep_toc=kt, allow_table_shape=True)
 
     # 09 chapter numbers: the move put every chapter on the template's
     # numbering, which starts at 1; each gets back the number its original had
