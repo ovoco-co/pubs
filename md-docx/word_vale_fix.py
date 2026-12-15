@@ -25,7 +25,7 @@ from pathlib import Path
 import win32com.client as win32
 
 from output_paths import resolve_output_file
-from vale_fix import DEFAULT_CONFIG, REF_LINE, find_vale, fix
+from vale_fix import DEFAULT_CONFIG, NBSP, REF_LINE, find_vale, fix
 
 # Tracked text that disappears when changes are accepted: deletions, the old spot of a moved
 # passage ("moved from"), and conflict deletions.
@@ -120,9 +120,9 @@ def plan_edits(item, alerts):
     edits = []
     for m in PCT_PAREN.finditer(text):
         if PAREN_BAD_BEFORE.search(text[:m.start()]):
-            edits.append((m.start(), m.end(), m.group(0), re.sub(r"\s*%$", " %", m.group(1)), "Parentheses"))
+            edits.append((m.start(), m.end(), m.group(0), re.sub(r"\s*%$", NBSP + "%", m.group(1)), "Parentheses"))
     for m in PAREN_PERCENT_WORD.finditer(text):
-        edits.append((m.start(), m.end(), m.group(0), f"{m.group(1)} %", "Parentheses"))
+        edits.append((m.start(), m.end(), m.group(0), f"{m.group(1)}{NBSP}%", "Parentheses"))
     if not REF_LINE.search(text):
         for a in sorted(alerts, key=lambda a: -a["Span"][0]):
             s, e = a["Span"][0] - 1, a["Span"][1]

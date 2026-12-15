@@ -30,6 +30,8 @@ from pathlib import Path
 from output_paths import resolve_output_file
 
 DEFAULT_CONFIG = r"C:\Users\Artist\projects\HM\.vale.ini"
+# A value and its unit are joined by a nonbreaking space (style guide, source line 600).
+NBSP = "\u00a0"
 
 REF_LINE = re.compile(
     r"^\s*(?:\[\^\d+\]:\s*)?[^\s(][^\n]{0,200}?\((?:\d{4}[a-z]?|n\.d\.)(?:, [A-Z][a-z]+(?: \d+)?)?\)\.\s"  # Author. (2017, May 4).
@@ -61,9 +63,9 @@ def fix(rule: str, m: str, before: str, after: str):
     May return (new_text, n) to also replace the n characters before the match.
     """
     if rule == "HM.PercentSpacing":
-        return re.sub(r"\s*%$", " %", m)
+        return re.sub(r"\s*%$", NBSP + "%", m)
     if rule == "HM.Percent":
-        return re.sub(r"\s+percent$", " %", m)
+        return re.sub(r"\s+percent$", NBSP + "%", m)
     if rule == "HM.Underline":
         return re.sub(r"\[([^\[\]]*)\]\{\.underline\}", r"\1", m)
     if rule == "HM.Island":
@@ -109,7 +111,7 @@ def fix(rule: str, m: str, before: str, after: str):
         return cap_like(m, simple[low]) if low in simple else None
     if rule == "HM.UnitSpacing":
         mm = re.fullmatch(r"([\d.,]+)(in|mph|km)", m)
-        return f"{mm.group(1)} {mm.group(2)}" if mm else None
+        return f"{mm.group(1)}{NBSP}{mm.group(2)}" if mm else None
     return None
 
 
