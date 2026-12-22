@@ -18,7 +18,14 @@ not build them from data.
 | `gfx_chart_spec.py` | Writes `chart_spec.json` for `Build-GfxChartDecks.ps1`: one entry per GFX chart (NWIRP 2-1 chapters 4, 5 and 6) naming its workbook, the original image whose proportions set the slide height, the chart kind and layout, and the series colors. Also writes the Figure 4-24 workbook from the native Word chart's data. |
 | `Build-GfxChartDecks.ps1` | One deck per GFX ID (`<gfx>a-NWIRP.pptx`) plus a 300 dpi PNG. Styles each chart over COM to the guide - Arial 8 pt throughout, the guide palette and lines - sizes it to its placed size so the 8 pt survives, and pastes it into a 6.5 in slide whose height follows the original figure. Covers the scatter, area, horizontal-bar and multi-panel layouts the `.bas` modules lack (`single`, `side`, `stack`, and `grid` with `grid = [columns, rows]`, whose panels share one plot rectangle so axes line up), and needs no VBA project access. |
 | `tighten_source_number.py` | Pulls each deck's source number up to 2 pt under the art and trims the slide height to it, measured from the rendered PNG. |
-| `place_figure_pngs.py` | Replaces the picture above each named figure caption in a Word document with its PNG, at natural size, uncropped. Also replaces a native Word chart. |
+| `place_figure_pngs.py` | Replaces the picture above each named figure caption in a Word document with its PNG, at natural size, uncropped. Also replaces a native Word chart. A pair may name a version (`6-13=1207c`). |
+| `place_diagram_pngs.py` | The same for a figure an author drew as grouped Word text boxes, which `place_figure_pngs.py` cannot read. |
+| `gfx22_chart_spec.py` | Writes `chart_spec_2-2.json` and the workbooks for NWIRP 2-2. Charts that came only as images are rebuilt from values read off the image (each workbook's Source sheet says so); multi-panel workbooks via `panels()`. |
+| `build_box_figures.py` | NWIRP 2-2 figures that are boxes, not charts, as native shapes: heatmaps (1195, 1197), mosaic (1209), Sankey (1229) and the excerpts-to-constructs diagram (1212), with the house LEGEND block. Values read from the authors' images; each docstring and workbook says how. |
+| `house_legend.py`, `overlay_labels.py` | Superseded for NWIRP 2-2 (they lay a legend or labels over the author's picture; the user wants native rebuilds). `house_legend.py` still holds the 1297b legend measurements the other scripts import. |
+
+The deck builder also takes `value_min`/`value_max`/`value_unit` (fixed axis), `legend_order`, `hide_categories`,
+`wrap_categories`, and `brackets` (significance brackets drawn as native lines and p-value text over each panel).
 | `build_grid_figures.py` | GFX 1371 (heatmap) and 1381 (contour) as native PowerPoint grids, since Excel has no chart for either: one rectangle per cell with its value printed, on a sequential Claret ramp, black or white text by contrast so every cell passes 4.5:1. |
 
 Both modules share the same shape: `StyleAllCharts` walks the charts and hands
