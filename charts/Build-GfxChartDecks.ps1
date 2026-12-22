@@ -45,11 +45,13 @@ function Add-LegendItem([string]$name, [string]$hex, [string]$kind, $dash, $weig
                                                      weight = $weight; marker = $marker })
 }
 
-$LEG_FONT = 'Arial'; $LEG_HEAD_FONT = 'Arial'; $LEG_INK = RGB '000000'; $LEG_RULE = RGB '333333'   # Arial, like the chart text
+# House legend (GFX 1297b, NWIRP 2-1; HM style guide, December 2026): LEGEND in Source Sans Pro Bold, letter-
+# spaced, entries in Source Sans Pro Light, 7.25 pt, black, between 0.25 pt black rules across the figure
+$LEG_FONT = 'Source Sans Pro Light'; $LEG_HEAD_FONT = 'Source Sans Pro'; $LEG_PT = 7.25; $LEG_INK = RGB '000000'; $LEG_RULE = RGB '000000'
 $SWATCH = 8.0; $SWATCH_RADIUS = 0.32383          # adjustment value used in the timeline legends
 $LINE_SWATCH = 22.0; $LINE_SWATCH_MAXW = 1.75       # long and thin enough to show two dash cycles
 $COL_GAP = 13.0; $ROW_PITCH = 12.0
-$RULE_GAP = 4.0; $HEAD_H = 10.0; $HEAD_GAP = 3.0
+$RULE_GAP = 6.0; $HEAD_H = 10.0; $HEAD_GAP = 1.0; $RULE_BELOW = 4.0
 
 function Measure-Label($slide, [string]$text, [string]$font = $LEG_FONT) {
     $tb = $slide.Shapes.AddTextbox(1, 0, 0, 400, 10)
@@ -57,7 +59,7 @@ function Measure-Label($slide, [string]$text, [string]$font = $LEG_FONT) {
     $tf.MarginLeft = 0; $tf.MarginRight = 0; $tf.MarginTop = 0; $tf.MarginBottom = 0
     $tf.WordWrap = 0
     $tf.TextRange.Text = $text
-    $tf.TextRange.Font.Name = $font; $tf.TextRange.Font.Size = $PT
+    $tf.TextRange.Font.Name = $font; $tf.TextRange.Font.Size = $LEG_PT
     $bw = $tf.TextRange.BoundWidth; $tb.Delete(); return $bw
 }
 
@@ -67,7 +69,7 @@ function Add-Label($slide, [string]$text, [single]$left, [single]$cy, [string]$f
     $tf.MarginLeft = 0; $tf.MarginRight = 0; $tf.MarginTop = 0; $tf.MarginBottom = 0
     $tf.WordWrap = 0; $tf.AutoSize = 1; $tf.VerticalAnchor = 1
     $tf.TextRange.Text = $text
-    $tf.TextRange.Font.Name = $font; $tf.TextRange.Font.Size = $PT; $tf.TextRange.Font.Bold = [int]$bold
+    $tf.TextRange.Font.Name = $font; $tf.TextRange.Font.Size = $LEG_PT; $tf.TextRange.Font.Bold = [int]$bold
     $tf.TextRange.Font.Color.RGB = $LEG_INK
     if ($spacing) { $tb.TextFrame2.TextRange.Font.Spacing = $spacing }
     # place the rendered text, not the box: left edge at $left, vertical centre on $cy
@@ -108,16 +110,26 @@ function Get-LegendPlan($slide) {
         if ($total -le ($W - $script:legendLeft)) { break }
     }
     $rows = [math]::Ceiling($n / $cols)
-    $h = $RULE_GAP + $HEAD_H + $HEAD_GAP + $rows * $ROW_PITCH
+    $h = $RULE_GAP + $HEAD_H + $HEAD_GAP + $rows * $ROW_PITCH + $RULE_BELOW
     return @{ items = $items; cols = $cols; widths = $widths; rows = $rows; height = $h }
 }
 
 function Add-Legend($slide, $plan, [single]$top) {
     if ($plan.cols -eq 0) { return }
     $names = New-Object System.Collections.ArrayList
-    # no rule above the legend: it ran edge to edge across the figure
+    foreach ($ry in @($top, ($top + $plan.height - 1.5))) {      # a rule above and below, across the figure
+        $rl = $slide.Shapes.AddLine(0, $ry, $W, $ry)
+        $rl.Line.ForeColor.RGB = $LEG_RULE; $rl.Line.Weight = 0.25; $rl.Name = 'Legend rule'
+    }
     $hy = $top + $RULE_GAP + $HEAD_H / 2
-    [void]$names.Add((Add-Label $slide 'LEGEND' $script:legendLeft $hy $LEG_HEAD_FONT $true 1).Name)
+    $lh = Add-Label $slide 'LEGEND' $script:legendLeft $hy $LEG_HEAD_FONT $true 0.91
+    if ($script:legendTitle) {                      # LEGEND  |  subhead, the subhead in Semibold, unspaced
+        $tr = $lh.TextFrame2.TextRange; $at = $tr.Length
+        $tr.InsertAfter('  |  ' + $script:legendTitle) | Out-Null
+        $sub = $tr.Characters($at + 1, $tr.Length - $at)
+        $sub.Font.Bold = 0; $sub.Font.Name = 'Source Sans Pro Semibold'; $sub.Font.Spacing = 0
+    }
+    [void]$names.Add($lh.Name)
 
     $x = @([double]$script:legendLeft)
     for ($c = 1; $c -lt $plan.cols; $c++) { $x += $x[$c - 1] + $plan.widths[$c - 1] + $COL_GAP }
@@ -145,6 +157,40 @@ function Add-Legend($slide, $plan, [single]$top) {
         [void]$names.Add((Add-Label $slide $it.name $labelX $cy $LEG_FONT $false 0).Name)
     }
     $g = $slide.Shapes.Range([string[]]$names.ToArray()).Group(); $g.Name = 'Legend'
+}
+
+# ---- Significance brackets -----------------------------------------------------------------------
+# brackets = one list per panel of [from, to, value, text]: a 0.75 pt black line from the centre of bar
+# <from> to the centre of bar <to> (1-based categories) at <value> on the value axis, 3 pt end ticks
+# pointing down, and the p-value centred above it in Arial 8 pt - native shapes over the pasted chart,
+# placed from the chart's own plot area and axis scale.
+function Add-Brackets($slide, $shapes, $brackets) {
+    for ($i = 0; $i -lt $shapes.Count -and $i -lt $brackets.Count; $i++) {
+        $sh = $shapes[$i]; $c = $sh.Chart; $pa = $c.PlotArea; $ax = $c.Axes(2)
+        $lo = $ax.MinimumScale; $hi = $ax.MaximumScale
+        $n = $c.SeriesCollection(1).Points().Count
+        foreach ($b in $brackets[$i]) {
+            $xa = $sh.Left + $pa.InsideLeft + $pa.InsideWidth * ([double]$b[0] - 0.5) / $n
+            $xb = $sh.Left + $pa.InsideLeft + $pa.InsideWidth * ([double]$b[1] - 0.5) / $n
+            $y = $sh.Top + $pa.InsideTop + $pa.InsideHeight * ($hi - [double]$b[2]) / ($hi - $lo)
+            foreach ($seg in @(@($xa, $y, $xb, $y), @($xa, $y, $xa, ($y + 3)), @($xb, $y, $xb, ($y + 3)))) {
+                $ln = $slide.Shapes.AddLine($seg[0], $seg[1], $seg[2], $seg[3])
+                $ln.Line.ForeColor.RGB = $INK; $ln.Line.Weight = 0.75; $ln.Name = 'Bracket'
+            }
+            $tb = $slide.Shapes.AddTextbox(1, $xa, $y - 10.5, $xb - $xa, 10)
+            $tf = $tb.TextFrame
+            $tf.MarginLeft = 0; $tf.MarginRight = 0; $tf.MarginTop = 0; $tf.MarginBottom = 0
+            $tf.WordWrap = -1; $tf.AutoSize = 0          # wrap on, so the centre alignment holds over the bracket
+            $tf.TextRange.Text = [string]$b[3]
+            $tf.TextRange.ParagraphFormat.Alignment = 2
+            $tr = $tf.TextRange
+            $tr.Font.Name = $FONT
+            $tr.Font.Size = [single]8
+            $tr.Font.Color.RGB = [int]$INK
+            $tb.Top = $tb.Top + (($y - 1.5) - ($tr.BoundTop + $tr.BoundHeight))   # the rendered text ends 1.5 pt above its line
+            $tb.Name = 'Bracket p-value'
+        }
+    }
 }
 
 function Style-Chart($c, $e, [int]$index) {
@@ -184,6 +230,11 @@ function Style-Chart($c, $e, [int]$index) {
                     $ax.MajorUnit = $ax.MajorUnit * 2; $guard++
                 }
             } catch {}
+            if ($e.value_format) { $ax.TickLabels.NumberFormat = $e.value_format }
+            # fixed scale, e.g. headroom for significance brackets drawn over the bars
+            if ($null -ne $e.value_min) { $ax.MinimumScale = [double]$e.value_min }
+            if ($null -ne $e.value_max) { $ax.MaximumScale = [double]$e.value_max }
+            if ($null -ne $e.value_unit) { $ax.MajorUnit = [double]$e.value_unit }
             $ax.Format.Line.Visible = 0
             $ax.HasMajorGridlines = $true
             $ax.MajorGridlines.Format.Line.ForeColor.RGB = $GRID
@@ -195,6 +246,8 @@ function Style-Chart($c, $e, [int]$index) {
             $ax.HasMajorGridlines = $false
             $ax.TickLabelPosition = -4134          # low: labels stay under the plot even when 0 is mid-axis
             if ($e.x_format) { $ax.TickLabels.NumberFormat = $e.x_format }
+            if ($e.hide_categories) { $ax.TickLabelPosition = -4142 }       # the legend names the bars
+            if ($e.wrap_categories) { $ax.TickLabels.Orientation = -4128; $ax.TickLabelSpacing = 1 }   # every name, wrapped, never rotated
         }
     }
 
@@ -210,7 +263,7 @@ function Style-Chart($c, $e, [int]$index) {
         if ($e.colors -and $e.colors.PSObject.Properties[$name]) { $hex = $e.colors.$name }
         elseif ($e.chart_colors) { $hex = $e.chart_colors[$index] }
         elseif ($e.kind -eq 'pie') { $hex = $e.point_colors[0] }     # slices take point_colors below
-        if (-not $hex) { Write-Warning "  no colour for series '$name' in $($e.gfx)"; continue }
+        if (-not $hex) { Write-Warning "  no color for series '$name' in $($e.gfx)"; continue }
         $col = RGB $hex
 
         if ($e.kind -eq 'line') {
@@ -259,6 +312,7 @@ function Style-Chart($c, $e, [int]$index) {
             $s.Format.Line.Visible = -1; $s.Format.Line.ForeColor.RGB = $WHITE; $s.Format.Line.Weight = 0.5
             if ($wantLegend) { Add-LegendItem $name $hex 'box' 1 0 -4142 }
         } else {
+            $s.InvertIfNegative = $false              # a negative bar keeps its colour, not white
             $s.Format.Fill.Visible = -1; $s.Format.Fill.Solid(); $s.Format.Fill.ForeColor.RGB = $col
             if ($wantLegend) { Add-LegendItem $name $hex 'box' 1 0 -4142 }
             if ($e.kind -eq 'hist') {
@@ -283,8 +337,13 @@ function Style-Chart($c, $e, [int]$index) {
             if ($e.labels) {
                 $s.HasDataLabels = $true
                 $dl = $s.DataLabels()
-                $dl.Position = 2
-                Set-Font $dl.Font $INK
+                if ($e.label_pos -eq 'center') { $dl.Position = -4108 } else { $dl.Position = 2 }
+                if ($e.label_format) { $dl.NumberFormat = $e.label_format }
+                # inside a dark segment the label is white, otherwise black (4.5:1 either way on the palette)
+                $r_ = [Convert]::ToInt32($hex.Substring(0, 2), 16); $g_ = [Convert]::ToInt32($hex.Substring(2, 2), 16); $b_ = [Convert]::ToInt32($hex.Substring(4, 2), 16)
+                $lblColor = $INK
+                if ($e.label_pos -eq 'center' -and (0.299 * $r_ + 0.587 * $g_ + 0.114 * $b_) -lt 100) { $lblColor = $WHITE }   # navy, claret: white
+                Set-Font $dl.Font $lblColor
             }
         }
     }
@@ -292,6 +351,7 @@ function Style-Chart($c, $e, [int]$index) {
     if ($isBar) {
         $g = $c.ChartGroups(1)
         if ($e.kind -eq 'hist') { $g.GapWidth = 0; $g.Overlap = 0 }
+        elseif ($c.ChartType -in @(52, 53, 58, 59)) { $g.GapWidth = 60; $g.Overlap = 100 }   # stacked: segments end to end
         else { $g.GapWidth = 60; $g.Overlap = $(if ($n -gt 1) { 10 } else { 0 }) }
     }
 }
@@ -304,7 +364,8 @@ $xl.Visible = $false; $xl.DisplayAlerts = $false
 $ppt = New-Object -ComObject PowerPoint.Application
 try {
     foreach ($e in $entries) {
-        $name = "$($e.gfx)a-NWIRP"
+        $ver = $(if ($e.vers) { $e.vers } else { 'a' })    # the control number's version letter
+        $name = "$($e.gfx)$ver-NWIRP"
         $wbPath = Join-Path $e.dir $e.wb
         $wb = $xl.Workbooks.Open($wbPath, 0, $true)
         try {
@@ -351,14 +412,22 @@ try {
                     $pa.InsideLeft = $L; $pa.InsideTop = $T; $pa.InsideWidth = $R - $L; $pa.InsideHeight = $B - $T
                 }
             }
-            # a single series coloured by point (5-9) names its colours explicitly
+            # a single series colored by point (5-9) names its colors explicitly
             foreach ($li in @($e.legend_items)) { if ($li) { Add-LegendItem $li[0] $li[1] 'box' 1 0 -4142 } }
             # align the legend with the plot area, so nothing sits on the image edge
-            $script:legendLeft = [double]$pos[0][0] + [double]$cos[0].Chart.PlotArea.InsideLeft
+            $script:legendLeft = 3.6                       # the figure's left edge, as on 1297b
+            $script:legendTitle = $e.legend_title
+            if ($e.legend_order) {                    # e.g. damage levels None to Complete, not stacking order
+                $ordered = @()
+                foreach ($nm in $e.legend_order) { $ordered += @($script:legendItems | Where-Object { $_.name -eq $nm }) }
+                foreach ($it in $script:legendItems) { if ($e.legend_order -notcontains $it.name) { $ordered += $it } }
+                $script:legendItems.Clear(); foreach ($it in $ordered) { [void]$script:legendItems.Add($it) }
+            }
             $plan = @(Get-LegendPlan $slide)[-1]       # last output only: PowerShell can wrap the return
             $legendH = [double]$plan.height
             $pres.PageSetup.SlideHeight = $H + $legendH + $LABEL_STRIP
 
+            $pasted = @()
             for ($i = 0; $i -lt $cos.Count; $i++) {
                 $co = $cos[$i]
                 $shape = $null
@@ -374,7 +443,9 @@ try {
                 $shape.Left = [single]$pos[$i][0]; $shape.Top = [single]$pos[$i][1]
                 $shape.Width = [single]$cw; $shape.Height = [single]$chh
                 if ($shape.HasChart -eq 0) { Write-Warning "  $name chart $i pasted as a picture" }
+                $pasted += $shape
             }
+            if ($e.brackets) { Add-Brackets $slide $pasted $e.brackets }
 
             Add-Legend $slide $plan ($H + 2)
             $tb = $slide.Shapes.AddTextbox(1, $W - 60, $H + $legendH + 1, 60, 8)
