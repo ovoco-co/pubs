@@ -5,7 +5,8 @@ Usage:
     e.g. python place_figure_pngs.py Chapter-06.docx ...\\png 6-2=1370 6-3=1371
 
 For each FIG ("6-2"), finds the CaptionFigure paragraph "Figure 6-2." and the single picture in the
-nearest picture paragraph above it, then points that picture at PNG_DIR\\<GFX>a-NWIRP.png. The picture
+nearest picture paragraph above it, then points that picture at PNG_DIR\\<GFX><version>-NWIRP.png
+(version a, unless the pair names one: 6-13=1207b). The picture
 is placed at its natural size (PNG pixels / 300 dpi, capped at the text-column width), uncropped,
 so a chart built at its placed size keeps its 8 pt text. Nothing else in the document changes.
 The old image part is removed when no other relationship uses it. Writes the document in place.
@@ -52,10 +53,11 @@ def main(docx, png_dir, pairs):
     paras = [(m.start(), m.end()) for m in re.finditer(r"<w:p[ >].*?</w:p>", doc, re.S)]
     report = []
     for fig, gfx in pairs:
-        png = Path(png_dir) / f"{gfx}a-NWIRP.png"
+        gfx = gfx if gfx[-1].isalpha() else gfx + "a"      # 1207 means 1207a; 1207b names a revision
+        png = Path(png_dir) / f"{gfx}-NWIRP.png"
         if not png.exists():
             raise SystemExit(f"missing {png}")
-        num = fig.replace("-", r"\D")
+        num = fig.replace("-", r"\D?")      # a non-breaking hyphen (w:noBreakHyphen) carries no text
         cap_i = None
         for i, (a, b) in enumerate(paras):
             p = doc[a:b]
@@ -85,7 +87,7 @@ def main(docx, png_dir, pairs):
         old = embeds[0] if embeds else None
 
         # new image part + relationship
-        name = f"media/gfx_{gfx}a-NWIRP.png"
+        name = f"media/gfx_{gfx}-NWIRP.png"
         parts["word/" + name] = png.read_bytes()
         n = 1
         while f'Id="rIdGfx{n}"' in rels:
@@ -106,7 +108,7 @@ def main(docx, png_dir, pairs):
             # left in the package, unreferenced from the page)
             pic = ('<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
                    '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">'
-                   f'<pic:nvPicPr><pic:cNvPr id="0" name="{gfx}a-NWIRP.png"/><pic:cNvPicPr/></pic:nvPicPr>'
+                   f'<pic:nvPicPr><pic:cNvPr id="0" name="{gfx}-NWIRP.png"/><pic:cNvPicPr/></pic:nvPicPr>'
                    f'<pic:blipFill><a:blip r:embed="{new}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
                    f'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm>'
                    '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData>')
