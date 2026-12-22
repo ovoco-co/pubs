@@ -118,10 +118,10 @@ workbook("fig8-1_participant-role.xlsx", "Figure 8-1",
          "Participants", [8, 4, 2, 16], "pie")
 workbook("fig8-2_company-experience.xlsx", "Figure 8-2",
          ["0–10 years", "11–20 years", "21–30 years", "31–40 years", "41+ years"],
-         "Number of interviewees", [5, 6, 9, 5, 5], "bar", "Years of experience", "Number of interviewees")
+         "Number of interviewees", [5, 6, 9, 5, 5], "bar", "Years of Experience", "Number of Interviewees")
 workbook("fig8-3_founding-date.xlsx", "Figure 8-3",
          ["Pre-1950", "1951–1970", "1971–1990", "1991–2010", "2010–2017"],
-         "Number of companies", [3, 6, 9, 9, 3], "bar", "Year of company founding", "Number of companies")
+         "Number of companies", [3, 6, 9, 9, 3], "bar", "Year of Company Founding", "Number of Companies")
 
 # ---- Figure 6-16 (GFX 1210): every value is printed on the authors' chart; read from it, in percent of the
 # businesses that took each action. Size groups in size order. Bottom row first (Excel draws bars bottom up).
@@ -163,7 +163,7 @@ panels("fig5-4_recovery-time.xlsx", [(BINS, ["Observed", "Censored (30+)"], [OBS
        READ.format("Figure 5-4", "5_Survey-Descriptive-Statistics.docx",
                    "1 business = 3.6 pixels. The original also shows hairline bars (under 1) at 20–22 and 28–30 "
                    "months, read here as 0"),
-       grouping="stacked", x_title="Recovery time (months)", y_title="Number of businesses")
+       grouping="stacked", x_title="Recovery Time (Months)", y_title="Number of Businesses")
 
 # Figure 6-2 (GFX 1196) and 6-4 (GFX 1198): number of items selected, 0 up
 ITEMS17 = [str(k) for k in range(18)]
@@ -172,7 +172,7 @@ panels("fig6-2_preparedness-groupings.xlsx", [
     (ITEMS17, ["Long term"], [[76, 70, 55, 50, 48, 46, 28, 28, 20, 11, 3, 3] + [0] * 6]),
     (ITEMS17, ["Non applicable responses (#)"], [[267, 56, 48, 23, 15, 6, 5, 3, 1, 2, 2, 0, 1, 0, 0, 0, 1, 2]])],
     "hist", READ.format("Figure 6-2", "6_Empirical-Model.docx", "1 business = 2 pixels"),
-    x_title="Number of items selected", y_title="Number of businesses", x_title_panel=1)
+    x_title="Number of Items Selected", y_title="Number of Businesses", x_title_panel=1)
 ITEMS15 = [str(k) for k in range(16)]
 panels("fig6-4_response-groupings.xlsx", [
     (ITEMS15, ["Reductions"], [[104, 176, 109, 49, 6, 6] + [0] * 10]),
@@ -180,11 +180,11 @@ panels("fig6-4_response-groupings.xlsx", [
     (ITEMS15, ["Resource management"], [[109, 119, 105, 66, 29, 15] + [0] * 10]),
     (ITEMS15, ["Non applicable responses (#)"], [[283, 55, 25, 21, 10, 11, 6, 6, 1, 1, 0, 2, 6, 1, 0, 3]])],
     "hist", READ.format("Figure 6-4", "6_Empirical-Model.docx", "1 business = 2.7 pixels"),
-    grid_cols=2, x_title="Number of items selected", y_title="Number of businesses", x_title_panel=2)
+    grid_cols=2, x_title="Number of Items Selected", y_title="Number of Businesses", x_title_panel=2)
 
 # Figures 6-9 to 6-13 (GFX 1203-1207): odds of faster recovery (log scale) by group, per pair of recovery paces.
 # The bars are read from the image; the p-values are the authors' printed text.
-PAIRS = ["Short over medium", "Short over long", "Medium over long"]
+PAIRS = ["Short over Medium", "Short over Long", "Medium over Long"]
 ODDS = {
     "1203": ("fig6-9_odds-government.xlsx", "Figure 6-9", ["Did not ask", "Asked, not received", "Asked, received"],
              [[2.77, 1.64, 2.76], [2.14, 0.51, 2.07], [-0.63, -1.38, -0.68]]),
@@ -201,7 +201,7 @@ for g, (wbname, fig, cats, vals) in ODDS.items():
     panels(wbname, [(cats, ["Odds"], [v]) for v in vals], "bar",
            READ.format(fig, "6_Empirical-Model.docx", "bar ends read to about 0.01 on the log scale; the p-values "
                        "over the bars are the authors' own text"),
-           y_title="Odds of faster recovery (log scale)")
+           y_title="Odds of Faster Recovery (Log Scale)")
 
 
 def brackets3(p12, p13, p23):
@@ -223,8 +223,8 @@ BRACKETS = {
               (3.6, ["0.739", "0.968", "0.008***", "0.862", "0.036**", "0.045**"]),
               (3.6, ["0.479", "0.551", "0.082*", "0.291", "0.227", "0.057*"])]],
 }
-LEGEND_ODDS = {"1203": "Government assistance", "1204": "Business location", "1205": "Change in customer demand",
-               "1206": "Business sector", "1207": "Number of employees"}
+LEGEND_ODDS = {"1203": "Government Assistance", "1204": "Business Location", "1205": "Change in Customer Demand",
+               "1206": "Business Sector", "1207": "Number of Employees"}
 
 # Figures 6-14 and 6-17 (GFX 1208, 1211): recovery pace by group, percent of each group's n; every group's
 # readings came out as whole counts summing to its n
@@ -234,8 +234,8 @@ SECTORS = [("Missing", 4, [0, 1, 1, 2]), ("Construction", 25, [1, 14, 7, 3]), ("
            ("Transportation\nand warehousing", 8, [0, 6, 2, 0]), ("Wholesale", 16, [0, 12, 2, 2])]
 LOCATIONS = [("Missing", 8, [0, 3, 3, 2]), ("San Juan", 207, [1, 125, 33, 48]), ("Other urban", 161, [6, 84, 26, 45]),
              ("Rural", 75, [3, 30, 17, 25])]
-for wbname, fig, groups, xt in [("fig6-14_pace-by-sector.xlsx", "Figure 6-14", SECTORS, "Business sector"),
-                                ("fig6-17_pace-by-location.xlsx", "Figure 6-17", LOCATIONS, "Business location")]:
+for wbname, fig, groups, xt in [("fig6-14_pace-by-sector.xlsx", "Figure 6-14", SECTORS, "Business Sector"),
+                                ("fig6-17_pace-by-location.xlsx", "Figure 6-17", LOCATIONS, "Business Location")]:
     cats = [f"{g}\nn = {n}" for g, n, _ in groups]
     cols = [[round(100 * c[k] / n, 2) for _, n, c in groups] for k in range(4)]
     panels(wbname, [(cats, PACE, cols)], "bar",
@@ -254,26 +254,26 @@ spec = [
     dict(gfx="1210", vers="c", fig="6-16", dir=D, wb="charts-xlsx/fig6-16_strategies-by-size.xlsx", kind="bar", layout="single",
          width_in=6.5, height_in=3.6, colors={"0–4": NAVY, "5–9": SHAM, "≥ 10": TAWNY}, labels=True,
          label_pos="center", label_format='0" %"', value_format="0 %",
-         legend_title="Number of employees"),
+         legend_title="Number of Employees"),
     dict(gfx="1193", vers="b", fig="5-3", dir=D, wb="charts-xlsx/fig5-3_building-damage.xlsx", kind="bar",
          layout="grid", grid=[2, 1], width_in=6.5, height_in=2.4,
-         panel_titles=["Damage to building envelope", "Damage to building interior"], value_format="0 %",
+         panel_titles=["Damage to Building Envelope", "Damage to Building Interior"], value_format="0 %",
          colors={"None": SHAM, "Minor": PICTON, "Moderate": HARVEST, "Severe": TAWNY, "Complete": CLARET,
                  "Damaged (rooftop equipment)": NAVY},
-         legend_order=["None", "Minor", "Moderate", "Severe", "Complete", "Damaged (rooftop equipment)"], legend_title="Damage level"),
+         legend_order=["None", "Minor", "Moderate", "Severe", "Complete", "Damaged (rooftop equipment)"], legend_title="Damage Level"),
     dict(gfx="1194", vers="b", fig="5-4", dir=D, wb="charts-xlsx/fig5-4_recovery-time.xlsx", kind="hist",
          layout="single", width_in=6.5, height_in=2.8, colors={"Observed": NAVY, "Censored (30+)": CLARET}),
     dict(gfx="1196", vers="b", fig="6-2", dir=D, wb="charts-xlsx/fig6-2_preparedness-groupings.xlsx", kind="hist",
          layout="grid", grid=[3, 1], width_in=6.5, height_in=2.2, chart_colors=[NAVY, NAVY, NAVY],
-         panel_titles=["Short term", "Long term", "Non applicable responses (#)"]),
+         panel_titles=["Short Term", "Long Term", "Non Applicable Responses (#)"]),
     dict(gfx="1198", vers="b", fig="6-4", dir=D, wb="charts-xlsx/fig6-4_response-groupings.xlsx", kind="hist",
          layout="grid", grid=[2, 2], width_in=6.5, height_in=3.4, chart_colors=[NAVY] * 4,
-         panel_titles=["Reductions", "Innovations", "Resource management", "Non applicable responses (#)"]),
+         panel_titles=["Reductions", "Innovations", "Resource Management", "Non Applicable Responses (#)"]),
     dict(gfx="1208", vers="b", fig="6-14", dir=D, wb="charts-xlsx/fig6-14_pace-by-sector.xlsx", kind="bar",
-         layout="single", width_in=6.5, height_in=2.9, value_format='0" %"', legend_title="Recovery pace", wrap_categories=True,
+         layout="single", width_in=6.5, height_in=2.9, value_format='0" %"', legend_title="Recovery Pace", wrap_categories=True,
          colors={"Missing": PICTON, "Short term": NAVY, "Medium term": TAWNY, "Long term/never": CLARET}),
     dict(gfx="1211", vers="b", fig="6-17", dir=D, wb="charts-xlsx/fig6-17_pace-by-location.xlsx", kind="bar",
-         layout="single", width_in=6.5, height_in=2.6, value_format='0" %"', legend_title="Recovery pace",
+         layout="single", width_in=6.5, height_in=2.6, value_format='0" %"', legend_title="Recovery Pace",
          colors={"Missing": PICTON, "Short term": NAVY, "Medium term": TAWNY, "Long term/never": CLARET}),
 ]
 for g, (wbname, fig, cats, vals) in ODDS.items():

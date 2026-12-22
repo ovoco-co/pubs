@@ -207,9 +207,9 @@ def heatmap(name, fig, chapter, rows, grid, blank_cols, note):
     yb = len(rows) * rh
     for j in range(ncol):
         f.text(lab_w + j * cw, yb + 1, cw, 10, str(j + 1))
-    f.text(lab_w, yb + 12, ncol * cw, 10, "Total number of actions selected")
+    f.text(lab_w, yb + 12, ncol * cw, 10, "Total Number of Actions Selected")
     items = [(str(v), ramp(v / vmax)) for v in (0, 10, 20, 30, 40)]
-    f.save(f.legend(yb + 26, items, "Number of businesses"))
+    f.save(f.legend(yb + 26, items, "Number of Businesses"))
 
 
 # Figure 6-1 (GFX 1195): preparedness actions x total number selected (1-17); nobody chose 16
@@ -327,7 +327,7 @@ def mosaic(name):
                 if rw >= len(label) * size * 0.5 + 2 and rhh >= size + 1.5:
                     f.text(rx, ry, rw, rhh, label, color=ink_for(colors[key]), size=size)
     bottom = head_h + 5 * rh + 4 * gap
-    f.save(f.legend(bottom + 4, [("No", CLARET), ("Yes", NAVY), ("N/A", SHAM)], "Action taken"))
+    f.save(f.legend(bottom + 4, [("No", CLARET), ("Yes", NAVY), ("N/A", SHAM)], "Action Taken"))
 
 
 # ---- Sankey (GFX 1229): coded responses from each theme to each preparedness outcome -------------------
