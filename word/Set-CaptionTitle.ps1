@@ -49,7 +49,7 @@ param(
     [switch]$AbsorbNext,
 
     [string]$Comment,
-    [string]$Author = 'Editor Name',
+    [string]$Author = $(if ($env:HM_AUTHOR) { $env:HM_AUTHOR } else { 'Editor' }),
     [string]$Initials,
 
     [switch]$ListOnly,

@@ -483,7 +483,7 @@ foreach ($target in $targets) {
             $fieldEnd = -1
             if ($p -match '<w:fldChar w:fldCharType="end"\s*/>|</w:fldSimple>') {
                 # A field inside a TRACKED DELETION is not part of the number.
-                # the author's captions carry a deleted SEQ field sitting after the
+                # The author's captions carry a deleted SEQ field sitting after the
                 # ".  " that already terminates the number, and its fldChar end
                 # was being counted: $fieldEnd moved PAST the punctuation, the
                 # rule then found no terminator in front of the title, and

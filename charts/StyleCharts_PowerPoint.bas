@@ -179,31 +179,30 @@ Sub StyleBarChart(cht As Chart, slideNum As Long, figKey As String)
     For i = 1 To cht.SeriesCollection.Count
         Set s = cht.SeriesCollection(i)
 
-        ' No border on bars
-        s.Format.Line.Visible = msoFalse
+        ' White 0.75 pt border on every bar, stacked or not, with the drop
+        ' shadow below (house rule, Dec 29, 2026). The border separates
+        ' stacked bands, so the shadow no longer reads as grime in the seam.
+        With s.Format.Line
+            .Visible = msoTrue
+            .ForeColor.RGB = WHITE_COLOR
+            .Weight = 0.75
+        End With
 
-        If isStacked Then
-            ' The drop shadow that lifts a free-standing bar off the page reads
-            ' as grime in the seam between two stacked bands, because the band
-            ' above is sitting directly on it.
-            s.Format.Shadow.Visible = msoFalse
-        Else
-            ' Outer shadow: black 85% transparent, blur 4, distance 2, angle 90
-            With s.Format.Shadow
-                .Visible = msoTrue
-                .Type = msoShadow21 ' Outer offset bottom
-                .ForeColor.RGB = BLACK_COLOR
-                .Transparency = 0.85
-                .Blur = 4
-                .OffsetX = 0
-                .OffsetY = 2
-            End With
+        ' Outer shadow: black 85% transparent, blur 4, distance 2, angle 90
+        With s.Format.Shadow
+            .Visible = msoTrue
+            .Type = msoShadow21 ' Outer offset bottom
+            .ForeColor.RGB = BLACK_COLOR
+            .Transparency = 0.85
+            .Blur = 4
+            .OffsetX = 0
+            .OffsetY = 2
+        End With
 
-            ' Inner shadow for soft top
-            With s.Format.SoftEdge
-                .Type = msoSoftEdgeType1
-            End With
-        End If
+        ' Inner shadow for soft top
+        With s.Format.SoftEdge
+            .Type = msoSoftEdgeType1
+        End With
     Next i
 
     ' Gap and overlap

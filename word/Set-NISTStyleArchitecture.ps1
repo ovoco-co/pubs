@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Applies the agreed NIST NCSTAR / NWIRP style architecture to a Word
     file's word/styles.xml: rebases styles onto the xx* family, deletes
@@ -1204,7 +1204,7 @@ foreach ($target in $targets) {
     # 12pt, identical to Heading 4.
     $h6 = Edit-StyleBlock -Xml $xml -Id 'Heading6' -Mutator {
         param($block)
-        $b = Edit-RunRPrInStyle -Block $block -NewFont 'Source Sans Pro SemiBold' -SizeHalfPts '24'
+        $b = Edit-RunRPrInStyle -Block $block -NewFont 'Source Sans Pro Semibold' -SizeHalfPts '24'
         $pPrCloseIdx = $b.IndexOf('</w:pPr>')
         if ($pPrCloseIdx -ge 0) {
             $cut = $pPrCloseIdx + '</w:pPr>'.Length
@@ -1216,7 +1216,7 @@ foreach ($target in $targets) {
         return Sort-RunPropertyOrder -Block ($prefix + $tail)
     }
     $xml = $h6[0]
-    if ($h6[1]) { Write-Host "  Heading6: Source Sans Pro SemiBold italic 12pt (grey via color pass)" -ForegroundColor DarkGray }
+    if ($h6[1]) { Write-Host "  Heading6: Source Sans Pro Semibold italic 12pt (grey via color pass)" -ForegroundColor DarkGray }
 
     # ---- Pagination: off by default, on where it earns its keep ----
     # Blanket keep-with-next and keep-lines fight a fixed page grid: they push
@@ -1416,13 +1416,15 @@ foreach ($target in $targets) {
     # per-property regex surgery. Each linked pair shares ONE rPr string so the
     # paragraph style and its Char style are always identical:
     #   Versohead               - Source Sans Pro Bold, black (stays black).
-    #   Title / TitleChar       - Source Sans Pro Bold, Resolution Blue, 18pt.
+    #   Title / TitleChar       - Source Sans Pro Bold, Resolution Blue, 18pt. No framePr: a
+    #                             page-anchored frame moved the chapter banner's title out of
+    #                             its cell to the right edge, 3 in down (NWIRP 2-3, Dec 28, 2026).
     #   MTDisplayEquation / *Char - Source Serif Pro 12pt (Merriweather retired).
     $titleRpr = '<w:rPr><w:rFonts w:ascii="Source Sans Pro" w:eastAsia="Times New Roman" w:hAnsi="Source Sans Pro" w:cs="Source Sans Pro"/><w:b/><w:bCs/><w:color w:val="00257A"/><w:spacing w:val="-12"/><w:sz w:val="36"/><w:szCs w:val="60"/><w14:ligatures w14:val="none"/></w:rPr>'
     $eqRpr    = '<w:rPr><w:rFonts w:ascii="Source Serif Pro" w:eastAsiaTheme="minorHAnsi" w:hAnsi="Source Serif Pro" w:cstheme="minorBidi"/><w:bCs/><w:iCs/><w:kern w:val="2"/><w:sz w:val="24"/><w:szCs w:val="24"/><w14:ligatures w14:val="none"/></w:rPr>'
     $leafStyles = [ordered]@{
         'Versohead' = '<w:style w:type="paragraph" w:customStyle="1" w:styleId="Versohead"><w:name w:val="Verso_head"/><w:basedOn w:val="xxheader"/><w:uiPriority w:val="110"/><w:qFormat/><w:pPr><w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/><w:adjustRightInd w:val="0"/><w:spacing w:before="500"/></w:pPr><w:rPr><w:rFonts w:ascii="Source Sans Pro" w:hAnsi="Source Sans Pro"/><w:b/><w:bCs/><w:color w:val="000000"/><w14:ligatures w14:val="none"/></w:rPr></w:style>'
-        'Title' = '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:uiPriority w:val="109"/><w:next w:val="BodyText"/><w:link w:val="TitleChar"/><w:qFormat/><w:pPr><w:framePr w:wrap="around" w:vAnchor="page" w:hAnchor="page" w:xAlign="right" w:y="4321"/><w:suppressAutoHyphens/><w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/><w:adjustRightInd w:val="0"/><w:spacing w:after="160"/><w:suppressOverlap/><w:textAlignment w:val="center"/></w:pPr>' + $titleRpr + '</w:style>'
+        'Title' = '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:uiPriority w:val="109"/><w:next w:val="BodyText"/><w:link w:val="TitleChar"/><w:qFormat/><w:pPr><w:suppressAutoHyphens/><w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/><w:adjustRightInd w:val="0"/><w:spacing w:after="160"/><w:textAlignment w:val="center"/></w:pPr>' + $titleRpr + '</w:style>'
         'TitleChar' = '<w:style w:type="character" w:customStyle="1" w:styleId="TitleChar"><w:name w:val="Title Char"/><w:basedOn w:val="DefaultParagraphFont"/><w:uiPriority w:val="99"/><w:semiHidden/><w:link w:val="Title"/><w:unhideWhenUsed/>' + $titleRpr + '</w:style>'
         'MTDisplayEquation' = '<w:style w:type="paragraph" w:customStyle="1" w:styleId="MTDisplayEquation"><w:name w:val="MTDisplayEquation"/><w:basedOn w:val="BodyText"/><w:next w:val="Normal"/><w:link w:val="MTDisplayEquationChar"/><w:uiPriority w:val="88"/><w:qFormat/><w:pPr><w:tabs><w:tab w:val="center" w:pos="4320"/><w:tab w:val="right" w:pos="8640"/></w:tabs><w:spacing w:before="240" w:after="240"/><w:ind w:firstLine="360"/></w:pPr>' + $eqRpr + '</w:style>'
         'MTDisplayEquationChar' = '<w:style w:type="character" w:customStyle="1" w:styleId="MTDisplayEquationChar"><w:name w:val="MTDisplayEquation Char"/><w:basedOn w:val="BodyTextChar"/><w:link w:val="MTDisplayEquation"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/>' + $eqRpr + '</w:style>'

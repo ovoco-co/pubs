@@ -448,7 +448,20 @@ try {
             if ($e.brackets) { Add-Brackets $slide $pasted $e.brackets }
 
             Add-Legend $slide $plan ($H + 2)
-            $tb = $slide.Shapes.AddTextbox(1, $W - 60, $H + $legendH + 1, 60, 8)
+            # a note under the legend (e.g. what the asterisks mean), in the legend's type
+            $noteH = 0.0
+            if ($e.note) {
+                $nb = $slide.Shapes.AddTextbox(1, $script:legendLeft, $H + $legendH + 2, $W - $script:legendLeft - 4, 10)
+                $nf = $nb.TextFrame
+                $nf.MarginLeft = 0; $nf.MarginRight = 0; $nf.MarginTop = 0; $nf.MarginBottom = 0
+                $nf.WordWrap = -1; $nf.AutoSize = 1
+                $nf.TextRange.Text = [string]$e.note
+                $nf.TextRange.Font.Name = $LEG_FONT; $nf.TextRange.Font.Size = $LEG_PT; $nf.TextRange.Font.Color.RGB = $LEG_INK
+                $nb.Name = 'Note'
+                $noteH = $nb.Height + 2
+                $pres.PageSetup.SlideHeight = $H + $legendH + $noteH + $LABEL_STRIP
+            }
+            $tb = $slide.Shapes.AddTextbox(1, $W - 60, $H + $legendH + $noteH + 1, 60, 8)
             $tf = $tb.TextFrame
             $tf.MarginLeft = 0; $tf.MarginRight = 0; $tf.MarginTop = 0; $tf.MarginBottom = 0
             $tf.WordWrap = -1; $tf.AutoSize = 0

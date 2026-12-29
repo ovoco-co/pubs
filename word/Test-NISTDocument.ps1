@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Checks a finished Word file against the NIST NCSTAR/NWIRP spec and reports
     pass, warn or fail per check. Reads only; never writes.
@@ -1107,8 +1107,10 @@ foreach ($target in $targets) {
     # it inherited FROM.
     #
     # Normal itself and the xx* bases are the roots of the architecture and are
-    # expected to have no template parent.
-    $archRoots = @('Normal', 'xxbase', 'xxheader', 'xxtable', 'Title')
+    # expected to have no template parent. So is graphic: Set-NISTStyleArchitecture
+    # drops its basedOn on purpose so it stands on its own - it holds pictures, not
+    # text, so there is no face or size for it to inherit.
+    $archRoots = @('Normal', 'xxbase', 'xxheader', 'xxtable', 'Title', 'graphic')
     $usedPara = @{}
     foreach ($m in [regex]::Matches($doc, '<w:pStyle\b[^>]*\bw:val="([^"]+)"')) { $usedPara[$m.Groups[1].Value] = $true }
     $rootless = @()

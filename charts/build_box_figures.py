@@ -142,6 +142,12 @@ class Fig:
         self.rule(y1)
         return y1
 
+    def note(self, y, s):
+        """A note under the legend, in the legend's type; returns the new bottom."""
+        h = SIZE * 1.3
+        self.text(LEFT, y + 2, W - LEFT - 4, h, s, "l", size=SIZE, font="Source Sans Pro Light")
+        return y + 2 + h
+
     def save(self, bottom):
         tb = self.text(W - 60, bottom + 2.2, 60, 8, self.name, "r", size=6)
         tb.name = "Source number"
@@ -327,7 +333,8 @@ def mosaic(name):
                 if rw >= len(label) * size * 0.5 + 2 and rhh >= size + 1.5:
                     f.text(rx, ry, rw, rhh, label, color=ink_for(colors[key]), size=size)
     bottom = head_h + 5 * rh + 4 * gap
-    f.save(f.legend(bottom + 4, [("No", CLARET), ("Yes", NAVY), ("N/A", SHAM)], "Action Taken"))
+    y1 = f.legend(bottom + 4, [("No", CLARET), ("Yes", NAVY), ("N/A", SHAM)], "Action Taken")
+    f.save(f.note(y1, "Percentages may not sum to 100 because of rounding."))
 
 
 # ---- Sankey (GFX 1229): coded responses from each theme to each preparedness outcome -------------------
@@ -550,16 +557,16 @@ def structure(name):
 if __name__ == "__main__":
     os.makedirs(GFX / "charts-xlsx", exist_ok=True)
     jobs = {
-        "1195": lambda: heatmap("1195b-NWIRP", "6-1", "6_Empirical-Model.docx", PREP, G1195, {16},
+        "1195": lambda: heatmap("1195a-NWIRP", "6-1", "6_Empirical-Model.docx", PREP, G1195, {16},
                                 "each cell's grey matched to the image's color bar; nobody chose 16 actions. Column "
                                 "totals divide by their column number except column 5 (136), so one cell there is "
                                 "off by about 1"),
-        "1197": lambda: heatmap("1197b-NWIRP", "6-3", "6_Empirical-Model.docx", RESP, G1197, set(),
+        "1197": lambda: heatmap("1197a-NWIRP", "6-3", "6_Empirical-Model.docx", RESP, G1197, set(),
                                 "each cell's grey matched to the image's color bar. Column totals divide by their "
                                 "column number except column 8 (196), so a cell there is off by a few"),
-        "1209": lambda: mosaic("1209c-NWIRP"),
-        "1229": lambda: sankey("1229b-NWIRP"),
-        "1212": lambda: structure("1212b-NWIRP"),
+        "1209": lambda: mosaic("1209a-NWIRP"),
+        "1229": lambda: sankey("1229a-NWIRP"),
+        "1212": lambda: structure("1212a-NWIRP"),
     }
     for g, job in jobs.items():
         if not ONLY or g in ONLY:

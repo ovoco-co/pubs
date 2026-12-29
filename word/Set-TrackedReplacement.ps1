@@ -39,7 +39,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$Text,
 
-    [string]$Author = 'Editor Name',
+    [string]$Author = $(if ($env:HM_AUTHOR) { $env:HM_AUTHOR } else { 'Editor' }),
     [switch]$ListOnly,
     [switch]$Force,
     [switch]$NoBackup

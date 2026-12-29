@@ -1,2 +1,10 @@
 .venv/
 __pycache__/
+
+# Report data and unreleased figure content: kept on the working computer, never pushed (Dec 29, 2026)
+charts/gfx23_chart_spec.py
+charts/chart_spec_2-2.json
+charts/chart_spec_2-2_ch2.json
+charts/chart_spec_2-3.json
+charts/build_nwirp23_figures.py
+charts/build_wind_speed_1385.py

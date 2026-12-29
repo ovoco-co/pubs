@@ -37,7 +37,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$File,
 
-    [string]$Author = 'Editor Name',
+    [string]$Author = $(if ($env:HM_AUTHOR) { $env:HM_AUTHOR } else { 'Editor' }),
     [string]$Initials,
     [int]$Lookback = 12,
 

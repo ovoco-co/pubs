@@ -19,7 +19,8 @@ Step-by-step for styling charts in Ch5_Figures.pptx before pasting into the Word
 2. Click any bar to select the series
 3. Right-click > Format Data Series
 4. Fill: Solid fill, color from the palette at the end of this doc
-5. Border: No line
+5. Border: Solid, white (#FFFFFF), 0.75pt (house rule, December 29, 2026: every bar
+   gets the white border and the drop shadow below)
 6. Effects > Shadow:
    - Outer, Offset Bottom
    - Color: black, 85% transparent
@@ -120,9 +121,9 @@ Set up as for a bar chart, with three differences:
 1. Gap Width 40%, Overlap 100%. A stacked group has to be fully overlapped or
    the bands step sideways instead of stacking, and the narrower gap is what
    turns a long quarterly series into a readable band of columns
-2. No shadow on the series. The drop shadow that lifts a free-standing bar off
-   the page reads as grime in the seam between two bands, because the band above
-   is sitting directly on it
+2. Keep the white border and the drop shadow, as on every bar (December 29,
+   2026). The white border separates the bands, so the shadow no longer reads
+   as grime in the seam between them
 3. Order the series so the one the reader is tracking sits on the baseline. A
    band that floats between two others has no fixed edge to read against, so
    only the bottom band and the total are actually measurable
