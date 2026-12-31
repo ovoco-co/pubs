@@ -57,6 +57,7 @@ FIX = {"First Year Afer Maria": "First year after Maria", "Second Year After Mar
        "Hurricane Maria": "Hurricane Maria", "Earthquakes": "Earthquakes"}
 EVENT_COLORS = {"Hurricane Maria": CLARET, "First year after Maria": TAWNY, "Second year after Maria": HARVEST,
                 "Earthquakes": MULB}
+EVENT_SHAPES = {"Hurricane Maria": 3, "First year after Maria": 1, "Second year after Maria": 2, "Earthquakes": 8}
 
 # ---- Figure 2-1 (GFX 1393): TEUs through the Port of San Juan by month of the fiscal year
 part = "word/charts/chart1.xml"
@@ -76,7 +77,9 @@ ws.add_chart(ch, "H2")
 save(wb, ws, "fig2-1_teu-san-juan.xlsx", "2-1", part, "TEUs")
 spec.append(dict(gfx="1393", fig="2-1", dir=D, wb="charts-xlsx/fig2-1_teu-san-juan.xlsx", kind="line", layout="single",
                  width_in=6.5, height_in=2.9, value_format="#,##0", legend_title="Fiscal Year",
-                 colors=dict(zip(names, [PICTON, SHAM, CLARET, NAVY]))))
+                 colors=dict(zip(names, [PICTON, SHAM, CLARET, NAVY])),
+                 # shapes as well as colors (editor, Dec 31, 2026, for 508): circle, square, triangle, diamond
+                 marker_styles=dict(zip(names, [8, 1, 3, 2]))))
 
 # ---- Figures 2-2 to 2-4 (GFX 1394-1396): monthly series, Jan 2017 to Feb 2020, with four event markers
 MAIN = {"Eligible": PICTON, "Employed": NAVY, "Unemployment Rate": NAVY, "All Groups": NAVY}
@@ -105,7 +108,10 @@ for gfx, fig, k, fname, y_title, fmt, vmin, vmax in [
     colors.update(EVENT_COLORS)
     e = dict(gfx=gfx, fig=fig, dir=D, wb="charts-xlsx/" + fname, kind="line", layout="single", width_in=6.5,
              height_in=2.9, value_format=fmt, colors=colors,
-             marker_only=[n for n in names if n in EVENT_COLORS], value_min=vmin)
+             marker_only=[n for n in names if n in EVENT_COLORS], value_min=vmin,
+             # shapes as well as colors (editor, Dec 31, 2026, for 508): each event its own marker shape, and
+             # the second of two lines dashed
+             marker_styles=EVENT_SHAPES, dashes={"Eligible": 4})
     if vmax is not None:
         e["value_max"] = vmax
     spec.append(e)

@@ -4,6 +4,7 @@ correct labels in the art, as the figure's next version.
 Usage:  python house_legend.py SPEC.json --gfx C:/.../NWIRP_2-02_Graphics [--only 1207,1210]
 
 SPEC.json: {"1210": {"from": "a", "to": "b", "image_px": [962, 540], "keep_rows": [0, 466],
+                     "cover_px": [[1560, 535, 1910, 722]],
                      "subhead": "Number of employees",
                      "items": [{"text": "5–9", "color": "009E73"},
                                {"text": "1–4", "swatch_px": [936, 1430, 1028, 1489]}],
@@ -11,7 +12,9 @@ SPEC.json: {"1210": {"from": "a", "to": "b", "image_px": [962, 540], "keep_rows"
 
 The deck ppt/<gfx><from>-NWIRP.pptx is copied to <gfx><to>-NWIRP.pptx. Its picture is cropped to
 keep_rows (the author's legend sits below the art, so cropping takes it off cleanly; the image file is
-not changed) and kept at the full 6.5 in width. Each "labels" entry covers old text in the art and sets
+not changed) and kept at the full 6.5 in width. Where the legend sits beside the art (the maps 1400-1405,
+Dec 31, 2026), each "cover_px" box [l, t, r, b] is covered with a white rectangle instead. "from" and "to"
+may be the same letter, to keep the version (the deck is then edited in place). Each "labels" entry covers old text in the art and sets
 the new text over it (Arial, sized from the old cap height), as overlay_labels.py does.
 
 Under the art goes the 1297b legend: a 0.25 pt black rule across the figure, "LEGEND" in Source Sans
@@ -91,7 +94,8 @@ def main():
         if only and gfx not in only:
             continue
         src, dst = gdir / 'ppt' / f'{gfx}{s["from"]}-NWIRP.pptx', gdir / 'ppt' / f'{gfx}{s["to"]}-NWIRP.pptx'
-        shutil.copyfile(src, dst)
+        if src != dst:
+            shutil.copyfile(src, dst)
         prs = Presentation(dst)
         sl = prs.slides[0]
         pic = next(sh for sh in sl.shapes if sh.shape_type == 13)
@@ -102,6 +106,13 @@ def main():
         pic.left, pic.top, pic.width = 0, 0, Pt(W)
         pic.height = Emu(int(Pt(W) * (bottom - top) / iw))
         sx = pic.width / iw                                  # EMU per image pixel, both ways
+
+        for l, t, r, b in s.get('cover_px', []):            # the author's legend, beside the art
+            rect = sl.shapes.add_shape(MSO_SHAPE.RECTANGLE, Emu(int(l * sx)), Emu(int((t - top) * sx)),
+                                       Emu(int((r - l) * sx)), Emu(int((b - t) * sx)))
+            no_style(rect)
+            rect.fill.solid(); rect.fill.fore_color.rgb = RGBColor(255, 255, 255); rect.line.fill.background()
+            rect.name = 'Cover'
 
         for lab in s.get('labels', []):                      # corrections inside the art
             l, t, r, b = lab['box']

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Builds one deck per GFX chart: styles each Excel chart to charts/chart-styling-guide.md
     (Arial, 8 pt everywhere, guide palette and lines), sizes it to its placed size so the 8 pt
@@ -145,7 +145,7 @@ function Add-Legend($slide, $plan, [single]$top) {
             if ($it.marker -ne -4142) { [void]$names.Add((Add-Marker $slide $it.marker ($x0 + $LINE_SWATCH / 2) $cy $rgb).Name) }
             $labelX = $x0 + $LINE_SWATCH + 4.7
         } elseif ($it.kind -eq 'marker') {
-            [void]$names.Add((Add-Marker $slide 8 ($x0 + $SWATCH / 2) $cy $rgb).Name)
+            [void]$names.Add((Add-Marker $slide $(if ($it.marker -and $it.marker -ne -4142) { $it.marker } else { 8 }) ($x0 + $SWATCH / 2) $cy $rgb).Name)
             $labelX = $x0 + 12.7
         } else {
             $b = $slide.Shapes.AddShape(5, $x0, $cy - $SWATCH / 2, $SWATCH, $SWATCH)
@@ -215,6 +215,9 @@ function Style-Chart($c, $e, [int]$index) {
         $ax.MajorTickMark = -4142; $ax.MinorTickMark = -4142
         Set-Font $ax.TickLabels.Font $AXIS
         if ($ax.HasTitle) {
+            if ($e.relabel -and $e.relabel.PSObject.Properties[$ax.AxisTitle.Text]) {   # title case from the spec
+                $ax.AxisTitle.Text = $e.relabel.PSObject.Properties[$ax.AxisTitle.Text].Value
+            }
             if ($t -eq 2 -and $e.value_title) { $ax.AxisTitle.Text = $e.value_title }   # e.g. with a line break to fit a narrow panel
             Set-Font $ax.AxisTitle.Font $AXIS; $ax.AxisTitle.IncludeInLayout = $true
         }
@@ -267,17 +270,27 @@ function Style-Chart($c, $e, [int]$index) {
         $col = RGB $hex
 
         if ($e.kind -eq 'line') {
+            # per-series marker shapes and dashes (marker_styles, dashes: editor, Dec 31, 2026, "make shapes as
+            # well as colors for 508"): Excel marker styles 8 circle, 1 square, 2 diamond, 3 triangle;
+            # Office dash styles 4 dash, 7 long dash, 3 round dot
+            $mstyle = $null
+            if ($e.marker_styles -and $e.marker_styles.PSObject.Properties[$name]) { $mstyle = [int]$e.marker_styles.$name }
             if ($e.marker_only -and ($e.marker_only -contains $name)) {
+                $ms = $(if ($mstyle) { $mstyle } else { 8 })
                 $s.Format.Line.Visible = 0
-                $s.MarkerStyle = 8; $s.MarkerSize = 6
+                $s.MarkerStyle = $ms; $s.MarkerSize = 6
                 $s.MarkerForegroundColor = $col; $s.MarkerBackgroundColor = $col
-                if ($wantLegend) { Add-LegendItem $name $hex 'marker' 1 0 8 }
+                if ($wantLegend) { Add-LegendItem $name $hex 'marker' 1 0 $ms }
                 continue
             }
             $s.Format.Line.Visible = -1
             $s.Format.Line.ForeColor.RGB = $col
             $s.Format.Line.Weight = $(if ($name -match 'bound|threshold') { 1.25 } else { 2.25 })
-            if ($e.markers) {
+            if ($e.dashes -and $e.dashes.PSObject.Properties[$name]) { $s.Format.Line.DashStyle = [int]$e.dashes.$name }
+            if ($mstyle) {
+                $s.MarkerStyle = $mstyle; $s.MarkerSize = 5
+                $s.MarkerForegroundColor = $col; $s.MarkerBackgroundColor = $col
+            } elseif ($e.markers) {
                 $s.MarkerSize = 5
                 $s.MarkerForegroundColor = $col; $s.MarkerBackgroundColor = $col
             } else {
@@ -285,7 +298,7 @@ function Style-Chart($c, $e, [int]$index) {
             }
             if ($wantLegend) {
                 $mk = -4142
-                if ($e.markers) { $mk = $s.MarkerStyle }
+                if ($e.markers -or $mstyle) { $mk = $s.MarkerStyle }
                 Add-LegendItem $name $hex 'line' $s.Format.Line.DashStyle $s.Format.Line.Weight $mk
             }
         } elseif ($e.kind -eq 'pie') {
@@ -323,10 +336,13 @@ function Style-Chart($c, $e, [int]$index) {
                 $sh.Visible = -1; $sh.ForeColor.RGB = 0; $sh.Transparency = 0.85
                 $sh.Blur = 4; $sh.OffsetX = 0; $sh.OffsetY = 2
             }
-            if ($e.point_colors) {
+            # point colors for every panel, or one list per panel (panel_point_colors, e.g. 1260)
+            $pc = $e.point_colors
+            if ($e.panel_point_colors) { $pc = $e.panel_point_colors[$index] }
+            if ($pc) {
                 for ($p = 1; $p -le $s.Points().Count; $p++) {
                     $pnt = $s.Points($p)
-                    $pnt.Format.Fill.Solid(); $pnt.Format.Fill.ForeColor.RGB = (RGB $e.point_colors[$p - 1])
+                    $pnt.Format.Fill.Solid(); $pnt.Format.Fill.ForeColor.RGB = (RGB $pc[$p - 1])
                 }
             }
             if ($s.HasErrorBars) {
@@ -370,6 +386,14 @@ try {
         $wb = $xl.Workbooks.Open($wbPath, 0, $true)
         try {
             $ws = $wb.Worksheets.Item('Data')
+            # relabel = {old: new} from the spec (title case, Dec 31, 2026): series names and categories are
+            # changed in this open copy only; the workbook on disk is opened read-only and never saved
+            if ($e.relabel) {
+                foreach ($cell in $ws.UsedRange.Cells) {
+                    $v = $cell.Value2
+                    if ($v -is [string] -and $e.relabel.PSObject.Properties[$v]) { $cell.Value2 = $e.relabel.PSObject.Properties[$v].Value }
+                }
+            }
             $cos = @(); foreach ($co in $ws.ChartObjects()) { $cos += $co }
             $cos = @($cos | Sort-Object -Property @{Expression = { $_.Top }}, @{Expression = { $_.Left }})
 
@@ -407,9 +431,13 @@ try {
                     $R = [math]::Min($R, $pa.InsideLeft + $pa.InsideWidth); $B = [math]::Min($B, $pa.InsideTop + $pa.InsideHeight)
                 }
                 if ($e.plot_left) { $L = [double]$e.plot_left }     # room for long category labels Excel would truncate
-                foreach ($co in $cos) {
-                    $pa = $co.Chart.PlotArea
-                    $pa.InsideLeft = $L; $pa.InsideTop = $T; $pa.InsideWidth = $R - $L; $pa.InsideHeight = $B - $T
+                # width before left, twice: Excel can move a plot's left edge back to fit its own labels once the
+                # width is set (1260a, Dec 31, 2026)
+                foreach ($pass in 1, 2) {
+                    foreach ($co in $cos) {
+                        $pa = $co.Chart.PlotArea
+                        $pa.InsideWidth = $R - $L; $pa.InsideHeight = $B - $T; $pa.InsideLeft = $L; $pa.InsideTop = $T
+                    }
                 }
             }
             # a single series colored by point (5-9) names its colors explicitly
@@ -446,6 +474,33 @@ try {
                 $pasted += $shape
             }
             if ($e.brackets) { Add-Brackets $slide $pasted $e.brackets }
+            # panel letters (editor, Dec 31, 2026: "a b c in the grey box with no ()"): the house letter (GFX 1302a),
+            # Arial Bold 9 pt, black, in a 14.4 pt D9D9D9 square, 4 pt before its panel title, centered on the
+            # title's first line; the title is set flush left so its lines start beside the box
+            if ($e.panel_letters) {
+                for ($i = 0; $i -lt $pasted.Count; $i++) {
+                    $ch = $pasted[$i].Chart
+                    if (-not $ch.HasTitle) { continue }
+                    $ct = $ch.ChartTitle
+                    $ct.Format.TextFrame2.TextRange.ParagraphFormat.Alignment = 1      # msoAlignLeft
+                    $pad = 7.0                              # the title text starts 7 pt inside its box
+                    $need = 14.4 + 4.0 + 1.0 - $pad
+                    if ($ct.Left -lt $need) { $ct.Left = $need }
+                    # a chart title has no line metrics over COM: measured on 1359a, its first 8 pt line is
+                    # centered about 9.8 pt below the top of the title box
+                    $mid = $pasted[$i].Top + $ct.Top + 9.8
+                    $bx = $slide.Shapes.AddShape(1, $pasted[$i].Left + $ct.Left + $pad - 4.0 - 14.4, $mid - 7.2, 14.4, 14.4)
+                    $bx.Fill.Solid(); $bx.Fill.ForeColor.RGB = (RGB 'D9D9D9'); $bx.Line.Visible = 0; $bx.Shadow.Visible = 0
+                    $btf = $bx.TextFrame
+                    $btf.MarginLeft = 0; $btf.MarginRight = 0; $btf.MarginTop = 0; $btf.MarginBottom = 0
+                    $btf.WordWrap = 0; $btf.AutoSize = 0; $btf.VerticalAnchor = 3
+                    $btf.TextRange.Text = [string]$e.panel_letters[$i]
+                    $btf.TextRange.ParagraphFormat.Alignment = 2
+                    $btf.TextRange.Font.Name = $FONT; $btf.TextRange.Font.Size = 9; $btf.TextRange.Font.Bold = -1
+                    $btf.TextRange.Font.Color.RGB = (RGB '000000')
+                    $bx.Name = "Panel $($e.panel_letters[$i])"
+                }
+            }
 
             Add-Legend $slide $plan ($H + 2)
             # a note under the legend (e.g. what the asterisks mean), in the legend's type
